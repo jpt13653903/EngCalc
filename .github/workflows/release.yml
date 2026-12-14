@@ -1,0 +1,71 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0 # Full history and tags, for the release notes
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: >-
+            make
+            mingw-w64-x86_64-gcc
+
+      - name: Get version from tag
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "VERSION=$VERSION"                 >> "$GITHUB_ENV"
+          echo "MAJOR=${VERSION%%.*}"             >> "$GITHUB_ENV"
+          echo "MINOR=${VERSION#*.}"              >> "$GITHUB_ENV"
+
+      - name: Build
+        shell: msys2 {0}
+        run: |
+          make -C Source all \
+            Version="-DMAJOR_VERSION=$MAJOR -DMINOR_VERSION=$MINOR"
+
+      - name: Create ZIP
+        shell: pwsh
+        run: |
+          $zip = "EngCalc - $env:VERSION.zip"
+          New-Item -ItemType Directory -Path stage | Out-Null
+          Copy-Item Source/Converter.xml stage/
+          Copy-Item Source/bin          stage/bin -Recurse
+          Push-Location stage
+          Compress-Archive -Path Converter.xml, bin -DestinationPath "../$zip"
+          Pop-Location
+          "ZIP=$zip" >> $env:GITHUB_ENV
+
+      - name: Create GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Previous version: the next tag below this one, in version order
+          PREVIOUS=$(git tag --list 'v[0-9]*.[0-9]*' --sort=-v:refname \
+                     | grep -A1 -Fx "$GITHUB_REF_NAME" | tail -n +2)
+
+          if [ -n "$PREVIOUS" ]; then RANGE="$PREVIOUS..$GITHUB_REF_NAME"
+          else                        RANGE="$GITHUB_REF_NAME"
+          fi
+
+          git log --reverse --format="- %s" "$RANGE" > notes.md
+
+          gh release create "$GITHUB_REF_NAME" "$ZIP" \
+            --title "Version $VERSION" \
+            --notes-file notes.md
