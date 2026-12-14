@@ -22,10 +22,7 @@
 #include "Label.h"
 #include "TextBox.h"
 #include "ComboBox.h"
-#include "LLRBTree.h"
-#include "Calculator.h"
-#include "XML.h"
-#include "FileWrapper.h"
+#include "toolbox/Calculator.h"
 //------------------------------------------------------------------------------
 
 int mainWidth;
@@ -41,8 +38,7 @@ ComboBox* fromUnitBox;
 ComboBox* toUnitBox;
 //------------------------------------------------------------------------------
 
-LLRBTree   conversions;
-Calculator calc;
+toolbox::Calculator calc;
 //------------------------------------------------------------------------------
 
 #define NotifyMessage WM_APP

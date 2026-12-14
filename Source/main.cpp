@@ -21,7 +21,18 @@
 #include "main.h"
 //------------------------------------------------------------------------------
 
-using namespace std;
+#include <set>
+#include <cmath>
+#include <string>
+#include "toolbox/Xml.h"
+#include "toolbox/Unicode.h"
+
+using std::set;
+using std::string;
+using std::u32string;
+using std::to_string;
+using namespace toolbox;
+using namespace toolbox::unicode;
 //------------------------------------------------------------------------------
 
 int   monitorCount = 0;
@@ -97,69 +108,46 @@ struct Conversion{
 };
 //------------------------------------------------------------------------------
 
-static int conversionCompare(Conversion* left, Conversion* right)
+static int compareUnits(const string& left, const string& right)
 {
-    u32string leftString;
-    u32string rightString;
-
-    leftString  = utfConverter.toUpperCase(utfConverter.toUtf32(left ->fromUnit));
-    rightString = utfConverter.toUpperCase(utfConverter.toUtf32(right->fromUnit));
+    u32string leftString  = to_upper_case(to_utf32(left ));
+    u32string rightString = to_upper_case(to_utf32(right));
 
     if(leftString < rightString) return -1;
     if(leftString > rightString) return  1;
 
-    if(left->fromUnit < right->fromUnit) return -1;
-    if(left->fromUnit > right->fromUnit) return  1;
-
-    leftString  = utfConverter.toUpperCase(utfConverter.toUtf32(left ->toUnit));
-    rightString = utfConverter.toUpperCase(utfConverter.toUtf32(right->toUnit));
-
-    if(leftString < rightString) return -1;
-    if(leftString > rightString) return  1;
-
-    if(left->toUnit < right->toUnit) return -1;
-    if(left->toUnit > right->toUnit) return  1;
+    if(left < right) return -1;
+    if(left > right) return  1;
 
     return 0;
 }
 //------------------------------------------------------------------------------
 
-static int conversionCompareFromUnit(Conversion* left, Conversion* right)
-{
-    u32string leftString;
-    u32string rightString;
+struct ConversionLess{
+    bool operator()(const Conversion* left, const Conversion* right) const
+    {
+        int result = compareUnits(left->fromUnit, right->fromUnit);
+        if(!result) result = compareUnits(left->toUnit, right->toUnit);
+        return result < 0;
+    }
+};
 
-    leftString  = utfConverter.toUpperCase(utfConverter.toUtf32(left ->fromUnit));
-    rightString = utfConverter.toUpperCase(utfConverter.toUtf32(right->fromUnit));
-
-    if(leftString < rightString) return -1;
-    if(leftString > rightString) return  1;
-
-    if(left->fromUnit < right->fromUnit) return -1;
-    if(left->fromUnit > right->fromUnit) return  1;
-
-    return 0;
-}
+static set<Conversion*, ConversionLess> conversions;
 //------------------------------------------------------------------------------
 
 static void onFromUnitClick()
 {
-    Conversion  key;
-    Conversion* conversion;
+    Conversion key;
     fromUnitBox->getItem(&key.fromUnit);
 
     toUnitBox->clear();
 
-    // Finds the first of the list of matches
-    conversions.compare = (LLRBTreeCompare)conversionCompareFromUnit;
-        conversion = (Conversion*)conversions.find(&key);
-    conversions.compare = (LLRBTreeCompare)conversionCompare;
+    auto i = conversions.lower_bound(&key);
+    while(i != conversions.end()){
+        if(key.fromUnit != (*i)->fromUnit) break;
 
-    while(conversion){
-        if(key.fromUnit != conversion->fromUnit) break;
-
-        toUnitBox->addItem(conversion->toUnit.c_str());
-        conversion = (Conversion*)conversions.next();
+        toUnitBox->addItem((*i)->toUnit.c_str());
+        ++i;
     }
 }
 //------------------------------------------------------------------------------
@@ -170,40 +158,37 @@ static void loadConversions()
     Conversion* conversion;
     Xml         xml;
 
-    // Read Converter.xml
-    if(!xml.load("..\\Converter.xml")) return;
+    if(!xml.load("../Converter.xml")) return;
 
     Xml::Entity* entity;
-    entity = xml.findChild(xml.root, "Conversion");
+    entity = xml.find_child(xml.root, "Conversion");
     while(entity){
         conversion = new Conversion;
-        xml.readAttribute(entity, "From"   , &conversion->fromUnit);
-        xml.readAttribute(entity, "To"     , &conversion->toUnit  );
-        xml.readAttribute(entity, "Formula", &conversion->formula );
+        xml.read_attribute(entity, "From"   , conversion->fromUnit);
+        xml.read_attribute(entity, "To"     , conversion->toUnit  );
+        xml.read_attribute(entity, "Formula", conversion->formula );
         if(
             conversion->fromUnit.length() &&
             conversion->toUnit  .length() &&
-            conversion->formula .length()
+            conversion->formula .length() &&
+            conversions.insert(conversion).second
         ){
-            conversions.insert(conversion);
+            // Inserted
         }else{
             delete conversion;
         }
-        entity = xml.nextChild(xml.root, "Conversion");
+        entity = xml.next_child(xml.root, "Conversion");
     }
 
-    // Add the conversions to the "fromUnitBox" combo-box.
     s = "";
-    conversion = (Conversion*)conversions.first();
-    while(conversion){
-        if(s != conversion->fromUnit){
-            fromUnitBox->addItem(conversion->fromUnit.c_str());
-            s = conversion->fromUnit;
+    for(Conversion* c: conversions){
+        if(s != c->fromUnit){
+            fromUnitBox->addItem(c->fromUnit.c_str());
+            s = c->fromUnit;
         }
-        conversion = (Conversion*)conversions.next();
     }
 
-    if(conversions.itemCount()) onFromUnitClick();
+    if(conversions.size()) onFromUnitClick();
 }
 //------------------------------------------------------------------------------
 
@@ -410,7 +395,7 @@ static void toDecimal(long double d, string& s)
     if(sign) s += '-';
 
     // Reverse
-    u32string data_32 = utfConverter.toUtf32(s);
+    u32string data_32 = to_utf32(s);
     int     length_32 = data_32.length();
     int l = length_32 / 2;
     char32_t c;
@@ -420,7 +405,7 @@ static void toDecimal(long double d, string& s)
         data_32[n] = data_32[length_32-n-1];
         data_32[length_32-n-1] = c;
     }
-    s = utfConverter.toUtf8(data_32);
+    s = to_utf8(data_32);
 
     if(exponent){
         if(spaces) s += ' ';
@@ -467,7 +452,8 @@ static void calculate()
         fromUnitBox->getItem(&key.fromUnit);
         toUnitBox  ->getItem(&key.toUnit  );
 
-        conversion = (Conversion*)conversions.find(&key);
+        auto found = conversions.find(&key);
+        conversion = found == conversions.end() ? nullptr : *found;
         if(!conversion) result = 0.0;
         else result = calc.calculate(conversion->formula.c_str(), "x", result);
     }
@@ -612,13 +598,13 @@ static LRESULT CALLBACK windowProcedure(
                 switch(LOWORD(wParam)){
                     case IDM_DEGREES:
                         menu->setRadians(false);
-                        calc.measure = Calculator::Degrees;
+                        calc.measure = Calculator::Measure::Degrees;
                         calculate();
                         break;
 
                     case IDM_RADIANS:
                         menu->setRadians(true);
-                        calc.measure = Calculator::Radians;
+                        calc.measure = Calculator::Measure::Radians;
                         calculate();
                         break;
 
@@ -847,7 +833,7 @@ int WINAPI WinMain(
     // Process the command-line
     if(argV){
         for(int n = 1; n < argC; n++){
-            arg = utfConverter.toUpperCase(utfConverter.toUtf8((char16_t*)(argV[n])));
+            arg = to_upper_case(to_utf8((const char16_t*)(argV[n])));
             if     (arg == "CALCULATOR"   ) calculator    = true;
             else if(arg == "NORMAL"       ) normal        = true;
             else if(arg == "NOT-ON-TOP"   ) notOnTop      = true;
@@ -934,7 +920,6 @@ int WINAPI WinMain(
     formulaBox->setFocus();
 
     // Load Conversions
-    conversions.compare = (LLRBTreeCompare)conversionCompare;
     loadConversions();
 
     // Run the message loop
@@ -962,11 +947,7 @@ int WINAPI WinMain(
 
     DeleteObject(font);
 
-    Conversion* conversion = (Conversion*)conversions.first();
-    while(conversion){
-        delete conversion;
-        conversion = (Conversion*)conversions.next();
-    }
+    for(Conversion* c: conversions) delete c;
 
     return message.wParam;
 }

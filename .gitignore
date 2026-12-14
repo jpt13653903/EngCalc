@@ -1,3 +1,8 @@
+.vs
+.vscode
 *.swp
-*.zip
+*.bak
+~*
 
+*.zip
+compile_commands.json

@@ -93,6 +93,7 @@ Function  | Meaning
 `log`     | Logarithm to base 10
 `lb`      | Logarithm to base 2
 `ln`      | Logarithm to base e
+`sqrt`    | Square root
 `abs`     | Absolute value
 `round`   | Round
 `fix`     | Drops the part after the decimal point

@@ -1,17 +1,18 @@
 CC      = g++
-Options = -std=c++17 -Wall -fexceptions -O2 -mwindows
+Options = -std=c++20 -Wall -fexceptions -O2 -mwindows
 #-------------------------------------------------------------------------------
 
 Includes = -I../Source \
            -IControls  \
-           -ITools/Cpp \
+           -ITools \
            -IResources
 
-Libraries  = -lgdi32 -luser32 -lkernel32 -lcomctl32
-LibInclude =
+Libraries  = -ltoolbox -lgdi32 -luser32 -lkernel32 -lcomctl32
+LibInclude = -LTools/lib
+LibArchive = Tools/lib/libtoolbox.a
 #-------------------------------------------------------------------------------
 
-Version = -DMAJOR_VERSION=1 -DMINOR_VERSION=11
+Version = -DMAJOR_VERSION=1 -DMINOR_VERSION=12
 
 Objects += obj/Global.o
 Objects += obj/Controls/ComboBox.o
@@ -19,21 +20,15 @@ Objects += obj/Controls/Control.o
 Objects += obj/Controls/Label.o
 Objects += obj/Controls/Menu.o
 Objects += obj/Controls/TextBox.o
-Objects += obj/Tools/Cpp/Calculator.o
-Objects += obj/Tools/Cpp/FileWrapper.o
-Objects += obj/Tools/Cpp/General.o
-Objects += obj/Tools/Cpp/LLRBTree.o
-Objects += obj/Tools/Cpp/UTF_Converter.o
-Objects += obj/Tools/Cpp/XML.o
 Objects += obj/Resources/Resources.res
 
 Headers += *.h
 Headers += Controls/*.h
-Headers += Tools/Cpp/*.h
+Headers += Tools/toolbox/*.h
 Headers += Resources/*.h
 #-------------------------------------------------------------------------------
 
-.PHONY: clean all
+.PHONY: clean all FORCE
 .SECONDARY:
 
 all: bin/EngCalc.exe
@@ -41,11 +36,12 @@ all: bin/EngCalc.exe
 clean:
 	rm -rf bin
 	rm -rf obj
+	$(MAKE) -C Tools clean
 #-------------------------------------------------------------------------------
 
 # Binaries
 
-bin/EngCalc.exe: main.cpp $(Objects) $(Headers)
+bin/EngCalc.exe: main.cpp $(LibArchive) $(Objects) $(Headers)
 	mkdir -p bin
 	$(CC) $(Options) $(Version) $(Includes) $< $(Objects) -s $(LibInclude) $(Libraries) -o $@
 #-------------------------------------------------------------------------------
@@ -55,6 +51,9 @@ bin/EngCalc.exe: main.cpp $(Objects) $(Headers)
 obj/%.o: %.cpp $(Headers)
 	mkdir -p $(@D)
 	$(CC) $(Options) $(Version) $(Defines) -c $(Includes) $< -o $@
+
+Tools/lib/libtoolbox.a: FORCE
+	$(MAKE) -C Tools
 #-------------------------------------------------------------------------------
 
 # Resources

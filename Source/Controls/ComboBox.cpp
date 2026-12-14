@@ -21,6 +21,12 @@
 #include "ComboBox.h"
 //------------------------------------------------------------------------------
 
+#include "toolbox/Unicode.h"
+
+using std::string;
+using namespace toolbox::unicode;
+//------------------------------------------------------------------------------
+
 ComboBox::ComboBox(
     int left, int width
 ): Control(
@@ -47,19 +53,19 @@ void ComboBox::clear()
 
 void ComboBox::addItem(const char* item)
 {
-    ComboBox_AddString(handle, (wchar_t*)(utfConverter.toUtf16(item).c_str()));
+    ComboBox_AddString(handle, (const wchar_t*)(to_utf16(item).c_str()));
     if(!itemCount) ComboBox_SetCurSel(handle, 0);
     itemCount++;
 }
 //------------------------------------------------------------------------------
 
-void ComboBox::getItem(std::string* item)
+void ComboBox::getItem(string* item)
 {
     int      length = ComboBox_GetTextLength(handle);
     wchar_t* text   = new wchar_t[length+1];
 
     ComboBox_GetText(handle, text, length+1);
-    *item = utfConverter.toUtf8((char16_t*)text);
+    *item = to_utf8((const char16_t*)text);
 
     delete[] text;
 }

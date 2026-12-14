@@ -21,6 +21,12 @@
 #include "TextBox.h"
 //------------------------------------------------------------------------------
 
+#include "toolbox/Unicode.h"
+
+using std::string;
+using namespace toolbox::unicode;
+//------------------------------------------------------------------------------
+
 TextBox::TextBox(
     int left, int width, bool readOnly
 ): Control(
@@ -37,17 +43,17 @@ TextBox::~TextBox()
 
 void TextBox::setText(const char* string)
 {
-    Edit_SetText(handle, (wchar_t*)(utfConverter.toUtf16(string).c_str()));
+    Edit_SetText(handle, (const wchar_t*)(to_utf16(string).c_str()));
 }
 //------------------------------------------------------------------------------
 
-void TextBox::getText(std::string* string)
+void TextBox::getText(string* string)
 {
     int      length = Edit_GetTextLength(handle);
     wchar_t* text   = new wchar_t[length+1];
 
     Edit_GetText(handle, text, length+1);
-    *string = utfConverter.toUtf8((char16_t*)text);
+    *string = to_utf8((const char16_t*)text);
 
     delete[] text;
 }

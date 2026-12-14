@@ -22,8 +22,9 @@
 #define TextBox_h
 //------------------------------------------------------------------------------
 
+#include <string>
+
 #include "Control.h"
-#include "UTF_Converter.h"
 //------------------------------------------------------------------------------
 
 class TextBox: public Control{

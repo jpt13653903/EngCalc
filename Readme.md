@@ -8,6 +8,10 @@ A lightweight, yet handy math expression evaluation and unit conversion utility 
 1. Unzip the archive to your favourite folder
 1. Run `bin\EngCalc.exe`
 
+## Changes from Version 1.11
+
+- Added `sqrt`
+
 ## Changes from Version 1.10
 
 - Fixed the Pascal to Atmosphere conversion
