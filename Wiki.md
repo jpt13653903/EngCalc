@@ -8,7 +8,7 @@ Engineering Calculator is a lightweight, yet handy math expression evaluation an
 
 ## 2. Installation
 
-Unzip [the archive](https://sourceforge.net/projects/alwaysontopcalc/files/latest/download) to you favourite folder and run "bin\\EngCalc.exe".
+Unzip [the latest EngCalc.zip](https://github.com/jpt13653903/EngCalc/releases/latest) to you favourite folder and run "bin\\EngCalc.exe".
 
 ### 2.1 Command-line Options
 
