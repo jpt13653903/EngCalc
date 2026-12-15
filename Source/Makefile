@@ -12,7 +12,7 @@ LibInclude = -LTools/lib
 LibArchive = Tools/lib/libtoolbox.a
 #-------------------------------------------------------------------------------
 
-Version = -DMAJOR_VERSION=1 -DMINOR_VERSION=12
+Version = -DMAJOR_VERSION=1 -DMINOR_VERSION=13
 
 Objects += obj/Global.o
 Objects += obj/Controls/ComboBox.o
