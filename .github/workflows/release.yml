@@ -42,7 +42,7 @@ jobs:
       - name: Create ZIP
         shell: pwsh
         run: |
-          $zip = "EngCalc - $env:VERSION.zip"
+          $zip = "EngCalc.zip"
           New-Item -ItemType Directory -Path stage | Out-Null
           Copy-Item Source/Converter.xml stage/
           Copy-Item Source/bin          stage/bin -Recurse
